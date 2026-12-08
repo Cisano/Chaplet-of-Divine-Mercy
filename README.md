@@ -12,6 +12,6 @@ Magyar - Isteni Irgalmasság rózsafüzére
 Hrvatski - Krunica Božanskog Milosrđa  
 Bahasa Indonesia - Doa Kerahiman Ilahi  
 العربية - اكليل الرحمة الالهية  
-Filipino Mga Dalangin ng Awa  
-FijianTe Bau n Nanoanga  
-Gilbertese Chaplet of Divine Mercy  
+Filipino - Mga Dalangin ng Awa  
+FijianTe - Bau n Nanoanga  
+Gilbertese - Chaplet of Divine Mercy  
