@@ -156,7 +156,7 @@ function loadBackground() {
 
 /* ---------- Calcolo posizioni grani ---------- */
 // Dimensiona tutta la coroncina (ovale, pendente e croce) sull'area libera
-const ROSARY_SCALE = 0.8; // grandezza della coroncina: 1 = tutta l'altezza dell'immagine
+const ROSARY_SCALE = 0.84; // grandezza della coroncina: 1 = tutta l'altezza dell'immagine
 
 function getGeometry() {
   const c = canvas.getBoundingClientRect();

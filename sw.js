@@ -1,4 +1,4 @@
-const CACHE_NAME = "coroncina-v6";
+const CACHE_NAME = "coroncina-v7";
 const ASSETS = [
   "./",
   "./index.html",
