@@ -62,12 +62,11 @@ document.addEventListener("DOMContentLoaded", () => {
   loadBackground();
   setupEventListeners();
   resizeCanvas();
-  // Si riadatta a rotazione, barre del browser, schermo intero
+  // Si riadatta a rotazione, barre del browser
   window.addEventListener("resize", resizeCanvas);
   if ("ResizeObserver" in window) {
     new ResizeObserver(resizeCanvas).observe(document.getElementById("rosary-area"));
   }
-  document.addEventListener("click", enterFullscreen);
 
   // Carica preferenze
   state.audio = localStorage.getItem("audio") === "true";
@@ -82,21 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-/* ---------- Pieno schermo ---------- */
-// I browser lo consentono solo in risposta a un tocco: se si esce,
-// il tocco successivo lo riattiva. Su iPhone serve "Aggiungi a Home".
-function enterFullscreen() {
-  const root = document.documentElement;
-  if (document.fullscreenElement || document.webkitFullscreenElement) return;
-  if (window.matchMedia("(display-mode: fullscreen)").matches || navigator.standalone) return;
-  const request = root.requestFullscreen || root.webkitRequestFullscreen;
-  if (!request) return;
-  try {
-    const p = request.call(root, { navigationUI: "hide" });
-    if (p && p.catch) p.catch(() => {});
-  } catch (e) { /* non supportato */ }
-}
-
+/* ---------- Avvisi e testo ---------- */
 let toastTimer = null;
 function showToast(text) {
   const el = document.getElementById("toast");
@@ -122,12 +107,10 @@ function loadBackground() {
   bgImage = new Image();
   bgImage.src = "images/gesumisericordioso.jpg";
   bgImage.onload = () => {
-    initGrains();
-    draw();
+    resizeCanvas();
   };
   bgImage.onerror = () => {
-    initGrains();
-    draw();
+    resizeCanvas();
   };
 }
 
@@ -137,7 +120,7 @@ function getGeometry() {
   const c = canvas.getBoundingClientRect();
   const a = document.getElementById("rosary-area").getBoundingClientRect();
   // In unità di radiusX: grano = 1/21, ovale = 2.5, pendente con croce = 25/21
-  const radiusX = Math.max(1, Math.min(a.width / (2 + 2 / 21), a.height / (2.5 + 26 / 21), 300));
+  const radiusX = Math.max(1, Math.min(a.width / (2 + 2 / 21), a.height / (2.5 + 26 / 21)));
   const radiusY = radiusX * 1.25;
   const grainR = radiusX / 21;
   const totalH = radiusY * 2 + grainR * 26;
@@ -202,6 +185,10 @@ function initGrains() {
 /* ---------- Disegno ---------- */
 let viewW = 0, viewH = 0; // dimensioni del canvas in pixel CSS
 
+function getImageRatio() {
+  return bgImage && bgImage.naturalWidth ? bgImage.naturalWidth / bgImage.naturalHeight : 1080 / 1920;
+}
+
 function resizeCanvas() {
   const rect = canvas.parentElement.getBoundingClientRect();
   if (!rect.width || !rect.height) return; // schermata nascosta
@@ -211,6 +198,15 @@ function resizeCanvas() {
   canvas.width = Math.round(viewW * dpr);
   canvas.height = Math.round(viewH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // L'immagine è alta quanto l'area visibile; la coroncina sta nella sua parte visibile
+  const imgW = Math.min(viewW, viewH * getImageRatio());
+  const side = (viewW - imgW) / 2;
+  const screen = canvas.parentElement;
+  screen.style.setProperty("--img-x", side + "px");
+  screen.style.setProperty("--img-w", imgW + "px");
+  // Se c'è abbastanza nero a lato, la preghiera va lì e non toglie spazio
+  screen.classList.toggle("text-aside", side >= 240);
 
   initGrains();
   draw();
@@ -225,22 +221,11 @@ function draw() {
   // Sfondo
   ctx.clearRect(0, 0, w, h);
   if (bgImage && bgImage.complete && bgImage.naturalWidth) {
-    // Copre tutto mantenendo aspect ratio (cover)
-    const imgRatio = bgImage.width / bgImage.height;
-    const canvasRatio = w / h;
-    let drawW, drawH, ox, oy;
-    if (canvasRatio > imgRatio) {
-      drawW = w;
-      drawH = w / imgRatio;
-      ox = 0;
-      oy = (h - drawH) * 0.3; // tiene il volto in vista
-    } else {
-      drawH = h;
-      drawW = h * imgRatio;
-      ox = (w - drawW) / 2;
-      oy = 0;
-    }
-    ctx.drawImage(bgImage, ox, oy, drawW, drawH);
+    // Sempre alta quanto lo schermo, centrata; ai lati resta il nero
+    const drawW = h * getImageRatio();
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bgImage, (w - drawW) / 2, 0, drawW, h);
     // Leggero oscuramento per leggibilità
     ctx.fillStyle = "rgba(0,0,0,0.25)";
     ctx.fillRect(0, 0, w, h);
