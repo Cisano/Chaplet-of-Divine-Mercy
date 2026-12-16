@@ -29,7 +29,7 @@ Poi apri il browser su `http://localhost:8080`.
 - Testi delle preghiere (nascondibili se si sa già come si recita)
 - Voce (TTS) con Web Speech API
 - Vibrazione
-- 7 lingue (testi e voce), scelta in alto a destra; i testi sono in `js/i18n.js`
+- 8 lingue (testi e voce), scelta in alto a destra; i testi sono in `js/i18n.js`
 - Avanzamento automatico (quando l’audio è attivo)
 - Pagina delle Promesse
 - Funziona offline (Service Worker)

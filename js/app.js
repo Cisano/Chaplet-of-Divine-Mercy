@@ -53,18 +53,41 @@ function t(key) {
 
 // Lingua salvata, altrimenti quella del dispositivo, altrimenti italiano
 function initLanguage() {
-  const select = document.getElementById("lang-select");
+  const button = document.getElementById("btn-lang");
+  const menu = document.getElementById("lang-menu");
+  const toggle = (open) => {
+    menu.classList.toggle("hidden", !open);
+    button.setAttribute("aria-expanded", open);
+  };
+
   Object.keys(LANGUAGES).forEach((code) => {
-    select.add(new Option(LANGUAGES[code].name, code));
+    const item = document.createElement("button");
+    item.textContent = LANGUAGES[code].name;
+    item.lang = code;
+    item.dataset.lang = code;
+    item.addEventListener("click", () => {
+      toggle(false);
+      button.focus();
+      if (code === state.lang) return;
+      localStorage.setItem("lang", code);
+      applyLanguage(code);
+      refreshPrayer();
+    });
+    const li = document.createElement("li");
+    li.append(item);
+    menu.append(li);
   });
   const device = (navigator.language || "").slice(0, 2).toLowerCase();
   const code = [localStorage.getItem("lang"), device, "it"].find((c) => Object.hasOwn(LANGUAGES, c));
   applyLanguage(code);
 
-  select.addEventListener("change", () => {
-    localStorage.setItem("lang", select.value);
-    applyLanguage(select.value);
-    refreshPrayer();
+  button.addEventListener("click", () => toggle(menu.classList.contains("hidden")));
+  // Si chiude toccando fuori o con Esc
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".lang")) toggle(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") toggle(false);
   });
 }
 
@@ -75,9 +98,13 @@ function applyLanguage(code) {
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
-  const select = document.getElementById("lang-select");
-  select.value = code;
-  select.setAttribute("aria-label", t("ui.language"));
+  // Arabo: testi da destra a sinistra, la disposizione della pagina resta uguale
+  document.querySelectorAll("h1, .dialog, .sidebar-menu, .sidebar-header h2, .promesse-content, .prayer-text, .grain-counter, .toast")
+    .forEach((el) => { el.dir = LANGUAGES[code].dir || "ltr"; });
+  document.getElementById("btn-lang").setAttribute("aria-label", t("ui.language") + ": " + LANGUAGES[code].name);
+  document.querySelectorAll("#lang-menu button").forEach((b) => {
+    b.setAttribute("aria-current", b.dataset.lang === code);
+  });
   document.getElementById("lang-code").textContent = code.toUpperCase();
 }
 
