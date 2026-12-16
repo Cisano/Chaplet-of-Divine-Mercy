@@ -116,11 +116,13 @@ function loadBackground() {
 
 /* ---------- Calcolo posizioni grani ---------- */
 // Dimensiona tutta la coroncina (ovale, pendente e croce) sull'area libera
+const ROSARY_SCALE = 0.8; // grandezza della coroncina: 1 = tutta l'altezza dell'immagine
+
 function getGeometry() {
   const c = canvas.getBoundingClientRect();
   const a = document.getElementById("rosary-area").getBoundingClientRect();
   // In unità di radiusX: grano = 1/21, ovale = 2.5, pendente con croce = 25/21
-  const radiusX = Math.max(1, Math.min(a.width / (2 + 2 / 21), a.height / (2.5 + 26 / 21)));
+  const radiusX = ROSARY_SCALE * Math.max(1, Math.min(a.width / (2 + 2 / 21), a.height / (2.5 + 26 / 21)));
   const radiusY = radiusX * 1.25;
   const grainR = radiusX / 21;
   const totalH = radiusY * 2 + grainR * 26;
@@ -205,8 +207,6 @@ function resizeCanvas() {
   const screen = canvas.parentElement;
   screen.style.setProperty("--img-x", side + "px");
   screen.style.setProperty("--img-w", imgW + "px");
-  // Se c'è abbastanza nero a lato, la preghiera va lì e non toglie spazio
-  screen.classList.toggle("text-aside", side >= 240);
 
   initGrains();
   draw();
@@ -408,8 +408,6 @@ function setupEventListeners() {
 
   function startChaplet() {
     document.getElementById("start-overlay").classList.add("hidden");
-    document.getElementById("screen-coroncina").classList.toggle("show-prayers", !state.knowHow);
-    resizeCanvas();
     state.started = true;
     state.counter = 0;
     advance(); // parte dal segno di croce

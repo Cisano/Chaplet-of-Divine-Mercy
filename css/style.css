@@ -115,7 +115,7 @@ body {
   touch-action: none;
 }
 
-/* Coroncina sopra, preghiera sotto: non si coprono mai */
+/* Area dell'immagine, in cui sta la coroncina */
 .stage {
   position: absolute;
   top: 0;
@@ -135,22 +135,24 @@ body {
   min-width: 0;
 }
 
+/* La preghiera sta in fondo alla pagina, sopra la coroncina */
 .prayer-slot {
-  flex: none;
-  height: 72px;
+  position: absolute;
+  top: 45%;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-}
-
-/* Chi non conosce la coroncina ha sempre il testo: più spazio */
-.show-prayers .prayer-slot {
-  height: 34%;
+  padding: 0 calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l));
+  pointer-events: none; /* i tocchi accanto al testo arrivano al canvas */
 }
 
 .prayer-text {
   width: 100%;
-  max-width: 640px;
+  max-width: 900px;
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -187,22 +189,6 @@ body {
   font-size: 0.8rem;
   z-index: 10;
   pointer-events: none;
-}
-
-/* Schermo largo: preghiera nel nero a destra, contatore nel nero a sinistra */
-.text-aside .prayer-slot,
-.text-aside.show-prayers .prayer-slot {
-  position: absolute;
-  left: 100%;
-  top: 0;
-  bottom: 0;
-  width: calc(var(--img-x) - var(--safe-r));
-  height: auto;
-  padding: 12px 16px;
-}
-
-.text-aside .grain-counter {
-  right: calc(100% - var(--img-x) + 12px);
 }
 
 /* Promesse */
