@@ -412,3 +412,15 @@ body {
 .hidden {
   display: none !important;
 }
+
+/* App installata: non ci sono barre del browser. Su iPhone 100vh è
+   l'altezza reale, mentre 100dvh può lasciare una striscia vuota in basso */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body,
+  .overlay,
+  .sidebar,
+  .sidebar-backdrop {
+    height: 100vh;
+    bottom: auto;
+  }
+}

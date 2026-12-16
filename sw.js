@@ -1,4 +1,4 @@
-const CACHE_NAME = "coroncina-v2";
+const CACHE_NAME = "coroncina-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -21,25 +21,51 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter((k) => k.startsWith("coroncina-") && k !== CACHE_NAME);
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    // Aggiornamento da una versione precedente: ricarica subito le pagine aperte
+    if (old.length) {
+      const pages = await self.clients.matchAll({ type: "window" });
+      pages.forEach((page) => { page.navigate(page.url).catch(() => {}); });
+    }
+  })());
 });
 
+// Pagina, stile e codice: prima la rete (sempre aggiornati), poi la copia offline.
+// Immagini e icone: prima la copia salvata.
 self.addEventListener("fetch", (event) => {
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((response) => {
-        // Cache nuove risorse se necessario
-        if (response && response.status === 200 && event.request.method === "GET") {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      }).catch(() => cached);
-    })
-  );
+  const req = event.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  const isImage = /\.(png|jpe?g|svg|webp|ico)$/i.test(new URL(req.url).pathname);
+  event.respondWith(isImage ? cacheFirst(req) : networkFirst(event));
 });
+
+async function save(req, response) {
+  if (response.status === 200) {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(req, response);
+  }
+}
+
+async function cacheFirst(req) {
+  const cached = await caches.match(req);
+  if (cached) return cached;
+  const response = await fetch(req);
+  save(req, response.clone()).catch(() => {});
+  return response;
+}
+
+async function networkFirst(event) {
+  const req = event.request;
+  const network = fetch(req.mode === "navigate" ? req : new Request(req, { cache: "no-cache" }));
+  event.waitUntil(network.then((r) => save(req, r.clone())).catch(() => {}));
+  // Con rete assente o lenta (oltre 3 secondi) usa la copia salvata
+  const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+  const response = await Promise.race([network.catch(() => null), timeout]);
+  if (response && response.ok) return response;
+  const cached = (await caches.match(req, { ignoreSearch: true })) ||
+    (req.mode === "navigate" ? await caches.match("./index.html") : null);
+  return cached || response || network;
+}
