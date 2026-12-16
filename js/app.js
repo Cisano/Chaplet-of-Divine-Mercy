@@ -2,17 +2,6 @@
    Coroncina della Divina Misericordia - PWA
    ============================================================ */
 
-const PRAYERS = {
-  segnoCroce: "Nel nome del Padre, del Figlio e dello Spirito Santo. Amen.",
-  padreNostro: "Padre nostro, che sei nei cieli, sia santificato il tuo nome, venga il tuo regno, sia fatta la tua volontà, come in cielo così in terra. Dacci oggi il nostro pane quotidiano, e rimetti a noi i nostri debiti come anche noi li rimettiamo ai nostri debitori, e non abbandonarci alla tentazione, ma liberaci dal male. Amen.",
-  aveMaria: "Ave Maria, piena di grazia, il Signore è con te. Tu sei benedetta fra le donne e benedetto è il frutto del tuo seno, Gesù. Santa Maria, Madre di Dio, prega per noi peccatori, adesso e nell'ora della nostra morte. Amen.",
-  credo: "Io credo in Dio, Padre onnipotente, creatore del cielo e della terra; e in Gesù Cristo, suo unico Figlio, nostro Signore, il quale fu concepito di Spirito Santo, nacque da Maria Vergine, patì sotto Ponzio Pilato, fu crocifisso, morì e fu sepolto; discese agli inferi; il terzo giorno resuscitò da morte; salì al cielo, siede alla destra di Dio Padre onnipotente; di là verrà a giudicare i vivi e i morti. Credo nello Spirito Santo, la santa Chiesa cattolica, la comunione dei santi, la remissione dei peccati, la risurrezione della carne, la vita eterna. Amen.",
-  eternoPadre: "Eterno Padre, Ti offro il Corpo e il Sangue, l'Anima e la Divinità del Tuo dilettissimo Figlio e Signore Nostro Gesù Cristo, in espiazione dei nostri peccati e di quelli del mondo intero.",
-  perLaSua: "Per la Sua dolorosa Passione, abbi misericordia di noi e del mondo intero.",
-  santoDio: "Santo Dio, Santo Forte, Santo Immortale, abbi pietà di noi e del mondo intero.",
-  oSangue: "O Sangue e Acqua, che scaturisti dal Cuore di Gesù come sorgente di misericordia per noi, confido in Te."
-};
-
 // Indici speciali (basati sulla logica originale dell'app Android)
 const SPECIAL = {
   0: "segnoCroce",
@@ -38,6 +27,7 @@ const COLOR_WHITE = "#ffffff";
 
 /* ---------- Stato globale ---------- */
 const state = {
+  lang: "it",
   counter: 0,
   knowHow: true,          // SoComeSiRecita
   started: false,
@@ -54,11 +44,58 @@ let bgImage = null;
 let canvas, ctx;
 let autoTimer = null;
 
+/* ---------- Lingua ---------- */
+// t("ui.yes") -> testo nella lingua scelta
+function t(key) {
+  const [group, name] = key.split(".");
+  return LANGUAGES[state.lang][group][name];
+}
+
+// Lingua salvata, altrimenti quella del dispositivo, altrimenti italiano
+function initLanguage() {
+  const select = document.getElementById("lang-select");
+  Object.keys(LANGUAGES).forEach((code) => {
+    select.add(new Option(LANGUAGES[code].name, code));
+  });
+  const device = (navigator.language || "").slice(0, 2).toLowerCase();
+  const code = [localStorage.getItem("lang"), device, "it"].find((c) => Object.hasOwn(LANGUAGES, c));
+  applyLanguage(code);
+
+  select.addEventListener("change", () => {
+    localStorage.setItem("lang", select.value);
+    applyLanguage(select.value);
+    refreshPrayer();
+  });
+}
+
+function applyLanguage(code) {
+  state.lang = code;
+  document.documentElement.lang = code;
+  document.title = t("ui.title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  const select = document.getElementById("lang-select");
+  select.value = code;
+  select.setAttribute("aria-label", t("ui.language"));
+  document.getElementById("lang-code").textContent = code.toUpperCase();
+}
+
+// Lingua cambiata durante la recita: la preghiera in corso riparte nella nuova lingua
+function refreshPrayer() {
+  if (!state.started || state.finished || state.counter === 0) return;
+  const index = state.counter - 1;
+  const prayer = getPrayerForCounter(index);
+  showPrayer(prayer, index);
+  if (state.audio) speak(prayer);
+}
+
 /* ---------- Inizializzazione ---------- */
 document.addEventListener("DOMContentLoaded", () => {
   canvas = document.getElementById("rosary-canvas");
   ctx = canvas.getContext("2d");
 
+  initLanguage();
   loadBackground();
   setupEventListeners();
   resizeCanvas();
@@ -67,6 +104,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if ("ResizeObserver" in window) {
     new ResizeObserver(resizeCanvas).observe(document.getElementById("rosary-area"));
   }
+
+  // Le voci del dispositivo si caricano in ritardo: le richiede subito
+  if (window.speechSynthesis) window.speechSynthesis.getVoices();
 
   // Carica preferenze
   state.audio = localStorage.getItem("audio") === "true";
@@ -281,8 +321,7 @@ function draw() {
 
 /* ---------- Logica avanzamento ---------- */
 function getPrayerForCounter(c) {
-  if (SPECIAL[c]) return PRAYERS[SPECIAL[c]];
-  return PRAYERS.perLaSua;
+  return t("prayers." + (SPECIAL[c] || "perLaSua"));
 }
 
 function advance() {
@@ -295,7 +334,7 @@ function advance() {
   }
 
   const prayer = getPrayerForCounter(state.counter);
-  showPrayer(prayer);
+  showPrayer(prayer, state.counter);
 
   // TTS
   if (state.audio) {
@@ -312,15 +351,14 @@ function advance() {
   if (state.counter >= TOTAL_GRAINS) {
     state.finished = true;
     document.getElementById("end-overlay").classList.remove("hidden");
-    stopAuto();
   }
 
   draw();
 }
 
-function showPrayer(text) {
+function showPrayer(text, index) {
   const el = document.getElementById("prayer-text");
-  if (state.knowHow && state.counter > 0 && state.counter < 63) {
+  if (state.knowHow && index > 0 && index < 63) {
     // Se sa già come si recita, nasconde i testi intermedi
     el.classList.add("hidden");
   } else {
@@ -329,7 +367,7 @@ function showPrayer(text) {
   }
 
   // Sempre mostra segno di croce e finale
-  if (state.counter === 0 || state.counter >= 63) {
+  if (index === 0 || index >= 63) {
     el.textContent = text;
     el.classList.remove("hidden");
     el.style.color = "#ffd700";
@@ -340,26 +378,53 @@ function showPrayer(text) {
   fitPrayer();
 }
 
+let currentUtterance = null;
+
+// Voce del dispositivo nella lingua scelta (undefined = elenco non ancora pronto)
+function findVoice(lang) {
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return undefined;
+  const norm = (v) => v.lang.replace("_", "-").toLowerCase();
+  const full = lang.toLowerCase();
+  return voices.find((v) => norm(v) === full) ||
+    voices.find((v) => norm(v).split("-")[0] === full.split("-")[0]) || null;
+}
+
 function speak(text) {
   if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
+  stopAuto();
+
+  const lang = LANGUAGES[state.lang].voice;
+  const voice = findVoice(lang);
+  if (voice === null) { // meglio il silenzio che la pronuncia di un'altra lingua
+    showToast(t("ui.noVoice"));
+    return;
+  }
+
   const utt = new SpeechSynthesisUtterance(text);
-  utt.lang = "it-IT";
+  utt.lang = voice ? voice.lang.replace("_", "-") : lang;
+  if (voice) utt.voice = voice;
   utt.rate = 0.9;
   state.speaking = true;
+  currentUtterance = utt;
 
   utt.onend = () => {
+    if (currentUtterance !== utt) return; // frase interrotta o sostituita
     state.speaking = false;
     if (state.autoAdvance && state.audio && !state.finished) {
       // Piccola pausa poi avanza
       autoTimer = setTimeout(() => advance(), 600);
     }
   };
+  utt.onerror = () => {
+    if (currentUtterance === utt) state.speaking = false;
+  };
 
   window.speechSynthesis.speak(utt);
 }
 
 function stopAuto() {
+  currentUtterance = null;
   if (autoTimer) {
     clearTimeout(autoTimer);
     autoTimer = null;
@@ -484,7 +549,7 @@ function handleMenu(action) {
       if (state.vibration && navigator.vibrate) {
         navigator.vibrate([50, 30, 50]);
       }
-      showToast(state.vibration ? "Vibrazione attivata" : "Vibrazione disattivata");
+      showToast(t(state.vibration ? "ui.vibOn" : "ui.vibOff"));
       break;
   }
 }

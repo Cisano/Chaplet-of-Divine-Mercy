@@ -1,8 +1,9 @@
-const CACHE_NAME = "coroncina-v5";
+const CACHE_NAME = "coroncina-v6";
 const ASSETS = [
   "./",
   "./index.html",
   "./css/style.css",
+  "./js/i18n.js",
   "./js/app.js",
   "./manifest.json",
   "./images/gesumisericordioso.jpg",

@@ -64,10 +64,13 @@ body {
 .header h1 {
   font-size: 1rem;
   font-weight: 600;
-  margin-left: 12px;
-  white-space: nowrap;
+  margin: 0 10px 0 12px;
+  min-width: 0;
+  line-height: 1.2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .btn-icon {
@@ -87,6 +90,51 @@ body {
 
 .btn-icon:active {
   background: rgba(255,255,255,0.1);
+}
+
+/* Lingua */
+.lang {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+  height: 34px;
+  min-width: 56px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 17px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lang::after {
+  content: "";
+  margin-left: 7px;
+  border: 4px solid transparent;
+  border-top-color: currentColor;
+  transform: translateY(2px);
+}
+
+.lang:focus-within {
+  border-color: var(--accent);
+}
+
+/* Il menu vero è trasparente e copre tutto il pulsante */
+.lang select {
+  position: absolute;
+  inset: -5px 0;
+  width: 100%;
+  height: 44px;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.lang option {
+  color: #111;
+  background: #fff;
 }
 
 /* Screens */
@@ -411,4 +459,12 @@ body {
     height: 100vh;
     bottom: auto;
   }
+}
+
+/* La domanda iniziale copre solo la schermata: menu e lingua restano usabili */
+#start-overlay {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  z-index: 20;
 }

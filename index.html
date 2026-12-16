@@ -14,37 +14,26 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <!-- Overlay iniziale -->
-  <div id="start-overlay" class="overlay">
-    <div class="dialog">
-      <p>Sai come si recita la coroncina?</p>
-      <div class="dialog-buttons">
-        <button id="btn-yes" class="btn">Sì</button>
-        <button id="btn-no" class="btn">No</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Overlay fine -->
   <div id="end-overlay" class="overlay hidden">
     <div class="dialog">
-      <p>Coroncina terminata</p>
-      <button id="btn-end" class="btn">Fine</button>
+      <p data-i18n="ui.finished">Coroncina terminata</p>
+      <button id="btn-end" class="btn" data-i18n="ui.end">Fine</button>
     </div>
   </div>
 
   <!-- Sidebar -->
   <div id="sidebar" class="sidebar">
     <div class="sidebar-header">
-      <h2>Menu</h2>
+      <h2 data-i18n="ui.menu">Menu</h2>
       <button id="btn-close-sidebar" class="btn-icon">✕</button>
     </div>
     <ul class="sidebar-menu">
-      <li data-screen="coroncina">Coroncina</li>
-      <li data-screen="promesse">Promesse</li>
-      <li data-screen="riavvia">Riavvia</li>
-      <li data-screen="audio">Impostazioni audio</li>
-      <li data-screen="vibrazione">Vibrazione</li>
+      <li data-screen="coroncina" data-i18n="ui.mChaplet">Coroncina</li>
+      <li data-screen="promesse" data-i18n="ui.mPromises">Promesse</li>
+      <li data-screen="riavvia" data-i18n="ui.mRestart">Riavvia</li>
+      <li data-screen="audio" data-i18n="ui.mAudio">Impostazioni audio</li>
+      <li data-screen="vibrazione" data-i18n="ui.mVibration">Vibrazione</li>
     </ul>
   </div>
   <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
@@ -52,11 +41,26 @@
   <!-- Header -->
   <header class="header">
     <button id="btn-menu" class="btn-icon">☰</button>
-    <h1>Coroncina della Divina Misericordia</h1>
+    <h1 data-i18n="ui.title">Coroncina della Divina Misericordia</h1>
+    <!-- Scelta della lingua: l'elenco è riempito da js/app.js -->
+    <div class="lang">
+      <span id="lang-code" aria-hidden="true">IT</span>
+      <select id="lang-select" aria-label="Lingua"></select>
+    </div>
   </header>
 
   <!-- Schermata Coroncina -->
   <main id="screen-coroncina" class="screen active">
+    <!-- Overlay iniziale -->
+    <div id="start-overlay" class="overlay">
+      <div class="dialog">
+        <p data-i18n="ui.ask">Sai come si recita la coroncina?</p>
+        <div class="dialog-buttons">
+          <button id="btn-yes" class="btn" data-i18n="ui.yes">Sì</button>
+          <button id="btn-no" class="btn" data-i18n="ui.no">No</button>
+        </div>
+      </div>
+    </div>
     <canvas id="rosary-canvas"></canvas>
     <div class="stage">
       <!-- Area libera in cui viene disegnata la coroncina -->
@@ -65,7 +69,7 @@
     <div class="prayer-slot">
       <div id="prayer-text" class="prayer-text hidden"></div>
     </div>
-    <div class="grain-counter">Grano <span id="grain-num">1</span></div>
+    <div class="grain-counter"><span data-i18n="ui.bead">Grano</span> <span id="grain-num">1</span></div>
   </main>
 
   <!-- Schermata Promesse -->
@@ -73,37 +77,37 @@
     <div class="promesse-content">
       <img src="images/faustina.jpg" alt="Santa Faustina" class="promesse-img" />
       
-      <h2>Le promesse di Gesù a suor Faustina Kowalska</h2>
-      <p>«Chiunque la reciterà, otterrà tanta Misericordia nell'ora della morte. I sacerdoti la consiglieranno ai peccatori come ultima tavola di salvezza; anche se si trattasse del peccatore più incallito se recita questa coroncina una volta sola, otterrà la grazia dalla mia infinita Misericordia». (Diario, 687)</p>
-      <p>«Quando verrà recitata la coroncina vicino agli agonizzanti, Mi metterò fra il Padre e l'anima agonizzante non come giusto Giudice, ma come Salvatore misericordioso». (Diario, 1541)</p>
+      <h2 data-i18n="promises.h1">Le promesse di Gesù a suor Faustina Kowalska</h2>
+      <p data-i18n="promises.p1">«Chiunque la reciterà, otterrà tanta Misericordia nell'ora della morte. I sacerdoti la consiglieranno ai peccatori come ultima tavola di salvezza; anche se si trattasse del peccatore più incallito se recita questa coroncina una volta sola, otterrà la grazia dalla mia infinita Misericordia». (Diario, 687)</p>
+      <p data-i18n="promises.p2">«Quando verrà recitata la coroncina vicino agli agonizzanti, Mi metterò fra il Padre e l'anima agonizzante non come giusto Giudice, ma come Salvatore misericordioso». (Diario, 1541)</p>
 
-      <h2>L'ora della misericordia</h2>
-      <p>«Alle tre del pomeriggio implora la Mia Misericordia specialmente per i peccatori e sia pure per un breve momento immergiti nella Mia Passione, particolarmente nel Mio abbandono al momento della morte. È un'ora di grande Misericordia per il mondo intero. Ti permetterò di penetrare nella Mia tristezza mortale. In quell'ora non rifiuterò nulla all'anima che Mi prega per la Mia Passione». (Diario, 1320)</p>
+      <h2 data-i18n="promises.h2">L'ora della misericordia</h2>
+      <p data-i18n="promises.p3">«Alle tre del pomeriggio implora la Mia Misericordia specialmente per i peccatori e sia pure per un breve momento immergiti nella Mia Passione, particolarmente nel Mio abbandono al momento della morte. È un'ora di grande Misericordia per il mondo intero. Ti permetterò di penetrare nella Mia tristezza mortale. In quell'ora non rifiuterò nulla all'anima che Mi prega per la Mia Passione». (Diario, 1320)</p>
 
-      <h2>L'immagine di Gesù misericordioso</h2>
+      <h2 data-i18n="promises.h3">L'immagine di Gesù misericordioso</h2>
       <img src="images/gesu.jpg" alt="Gesù Misericordioso" class="promesse-img" />
-      <p>«Prometto che l'anima, che venererà quest'immagine, non perirà. Prometto pure già su questa terra, ma in particolare nell'ora della morte, la vittoria sui nemici. Io stesso la difenderò come Mia propria gloria». (Diario, 48)</p>
+      <p data-i18n="promises.p4">«Prometto che l'anima, che venererà quest'immagine, non perirà. Prometto pure già su questa terra, ma in particolare nell'ora della morte, la vittoria sui nemici. Io stesso la difenderò come Mia propria gloria». (Diario, 48)</p>
 
-      <h2>La festa della divina misericordia</h2>
-      <p>«Desidero che la Festa della Misericordia sia un rifugio e un asilo per tutte le anime e specialmente per i poveri peccatori. In quel giorno sono aperte le viscere della mia Misericordia; riverserò tutto un mare di grazie sulle anime che si avvicineranno alla sorgente della Mia Misericordia. L'anima che si confessa e comunica otterrà la remissione totale delle colpe e delle pene. In quel giorno sono aperti tutti i canali divini attraverso i quali scorrono le grazie». (Diario, 699)</p>
+      <h2 data-i18n="promises.h4">La festa della divina misericordia</h2>
+      <p data-i18n="promises.p5">«Desidero che la Festa della Misericordia sia un rifugio e un asilo per tutte le anime e specialmente per i poveri peccatori. In quel giorno sono aperte le viscere della mia Misericordia; riverserò tutto un mare di grazie sulle anime che si avvicineranno alla sorgente della Mia Misericordia. L'anima che si confessa e comunica otterrà la remissione totale delle colpe e delle pene. In quel giorno sono aperti tutti i canali divini attraverso i quali scorrono le grazie». (Diario, 699)</p>
 
-      <h2>Diffusione del culto della Misericordia</h2>
-      <p>«Le anime che propagano la devozione alla Mia Misericordia, le proteggo per tutta la vita come una tenera madre il suo bambino neonato e nell'ora della morte non sarò per esse Giudice, ma Salvatore misericordioso». (Diario, 1075)</p>
+      <h2 data-i18n="promises.h5">Diffusione del culto della Misericordia</h2>
+      <p data-i18n="promises.p6">«Le anime che propagano la devozione alla Mia Misericordia, le proteggo per tutta la vita come una tenera madre il suo bambino neonato e nell'ora della morte non sarò per esse Giudice, ma Salvatore misericordioso». (Diario, 1075)</p>
     </div>
   </main>
 
   <!-- Dialog Audio -->
   <div id="audio-dialog" class="overlay hidden">
     <div class="dialog">
-      <h3>Impostazioni audio</h3>
+      <h3 data-i18n="ui.mAudio">Impostazioni audio</h3>
       <label class="checkbox-label">
         <input type="checkbox" id="chk-audio" />
-        Audio (voce)
+        <span data-i18n="ui.audioVoice">Audio (voce)</span>
       </label>
       <label class="checkbox-label">
         <input type="checkbox" id="chk-auto" />
-        Avanzamento automatico<br>
-        <small>(funziona solo se l'audio è attivo)</small>
+        <span data-i18n="ui.auto">Avanzamento automatico</span><br>
+        <small data-i18n="ui.autoNote">(funziona solo se l'audio è attivo)</small>
       </label>
       <div class="dialog-buttons">
         <button id="btn-audio-ok" class="btn">OK</button>
@@ -114,17 +118,18 @@
   <!-- Dialog Riavvia -->
   <div id="restart-dialog" class="overlay hidden">
     <div class="dialog">
-      <h3>Attenzione!</h3>
-      <p>Vuoi ricominciare?</p>
+      <h3 data-i18n="ui.warning">Attenzione!</h3>
+      <p data-i18n="ui.restartAsk">Vuoi ricominciare?</p>
       <div class="dialog-buttons">
-        <button id="btn-restart-yes" class="btn">Sì</button>
-        <button id="btn-restart-no" class="btn">No</button>
+        <button id="btn-restart-yes" class="btn" data-i18n="ui.yes">Sì</button>
+        <button id="btn-restart-no" class="btn" data-i18n="ui.no">No</button>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast" role="status"></div>
 
+  <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
