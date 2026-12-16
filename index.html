@@ -58,7 +58,13 @@
   <!-- Schermata Coroncina -->
   <main id="screen-coroncina" class="screen active">
     <canvas id="rosary-canvas"></canvas>
-    <div id="prayer-text" class="prayer-text hidden"></div>
+    <div class="stage">
+      <!-- Area libera in cui viene disegnata la coroncina -->
+      <div id="rosary-area" class="rosary-area"></div>
+      <div class="prayer-slot">
+        <div id="prayer-text" class="prayer-text hidden"></div>
+      </div>
+    </div>
     <div class="grain-counter">Grano <span id="grain-num">1</span></div>
   </main>
 
@@ -116,6 +122,8 @@
       </div>
     </div>
   </div>
+
+  <div id="toast" class="toast" role="status"></div>
 
   <script src="js/app.js"></script>
 </body>

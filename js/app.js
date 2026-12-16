@@ -62,7 +62,12 @@ document.addEventListener("DOMContentLoaded", () => {
   loadBackground();
   setupEventListeners();
   resizeCanvas();
+  // Si riadatta a rotazione, barre del browser, schermo intero
   window.addEventListener("resize", resizeCanvas);
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(resizeCanvas).observe(document.getElementById("rosary-area"));
+  }
+  document.addEventListener("click", enterFullscreen);
 
   // Carica preferenze
   state.audio = localStorage.getItem("audio") === "true";
@@ -76,6 +81,42 @@ document.addEventListener("DOMContentLoaded", () => {
     navigator.serviceWorker.register("sw.js").catch(console.warn);
   }
 });
+
+/* ---------- Pieno schermo ---------- */
+// I browser lo consentono solo in risposta a un tocco: se si esce,
+// il tocco successivo lo riattiva. Su iPhone serve "Aggiungi a Home".
+function enterFullscreen() {
+  const root = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  if (window.matchMedia("(display-mode: fullscreen)").matches || navigator.standalone) return;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!request) return;
+  try {
+    const p = request.call(root, { navigationUI: "hide" });
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) { /* non supportato */ }
+}
+
+let toastTimer = null;
+function showToast(text) {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("visible"), 1800);
+}
+
+// Riduce il carattere finché la preghiera entra nello spazio (minimo 13px, poi scorre)
+function fitPrayer() {
+  const el = document.getElementById("prayer-text");
+  if (el.classList.contains("hidden")) return;
+  let size = 18;
+  el.style.fontSize = size + "px";
+  while (size > 13 && el.scrollHeight > el.clientHeight) {
+    size -= 0.5;
+    el.style.fontSize = size + "px";
+  }
+}
 
 function loadBackground() {
   bgImage = new Image();
@@ -91,19 +132,27 @@ function loadBackground() {
 }
 
 /* ---------- Calcolo posizioni grani ---------- */
+// Dimensiona tutta la coroncina (ovale, pendente e croce) sull'area libera
+function getGeometry() {
+  const c = canvas.getBoundingClientRect();
+  const a = document.getElementById("rosary-area").getBoundingClientRect();
+  // In unità di radiusX: grano = 1/21, ovale = 2.5, pendente con croce = 25/21
+  const radiusX = Math.max(1, Math.min(a.width / (2 + 2 / 21), a.height / (2.5 + 26 / 21), 300));
+  const radiusY = radiusX * 1.25;
+  const grainR = radiusX / 21;
+  const totalH = radiusY * 2 + grainR * 26;
+  return {
+    centerX: a.left - c.left + a.width / 2,
+    centerY: a.top - c.top + (a.height - totalH) / 2 + grainR + radiusY,
+    radiusX, radiusY, grainR
+  };
+}
+
 function initGrains() {
   grains = [];
-  const w = canvas.width;
-  const h = canvas.height;
+  const { centerX, centerY, radiusX, radiusY, grainR } = getGeometry();
 
-  // Parametri simili all'originale
-  const centerX = w / 2;
-  const centerY = h * 0.42;
-  const radiusX = w * 0.38;
-  const radiusY = radiusX * 1.25;
-  const grainR = radiusX / 18;
-
-  let angle = 270; // gradi (partiamo dal basso)
+  let angle = 90; // gradi (partiamo dal basso)
   let id = 0;
 
   // Grano 0 (base del crocifisso) - bianco
@@ -145,35 +194,37 @@ function initGrains() {
   grains[id]   = grains[0];
 
   // Colora i grani già fatti se stiamo riprendendo
-  for (let i = 1; i < state.counter && i < grains.length; i++) {
+  for (let i = 0; i < state.counter && i < grains.length; i++) {
     grains[i].color = COLOR_RED;
   }
 }
 
 /* ---------- Disegno ---------- */
+let viewW = 0, viewH = 0; // dimensioni del canvas in pixel CSS
+
 function resizeCanvas() {
-  const dpr = window.devicePixelRatio || 1;
   const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  canvas.style.width = rect.width + "px";
-  canvas.style.height = rect.height + "px";
+  if (!rect.width || !rect.height) return; // schermata nascosta
+  const dpr = window.devicePixelRatio || 1;
+  viewW = rect.width;
+  viewH = rect.height;
+  canvas.width = Math.round(viewW * dpr);
+  canvas.height = Math.round(viewH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  if (grains.length) {
-    initGrains();
-  }
+  initGrains();
   draw();
+  fitPrayer();
 }
 
 function draw() {
-  if (!ctx) return;
-  const w = canvas.width / (window.devicePixelRatio || 1);
-  const h = canvas.height / (window.devicePixelRatio || 1);
+  if (!ctx || !viewW) return;
+  const w = viewW;
+  const h = viewH;
 
   // Sfondo
   ctx.clearRect(0, 0, w, h);
-  if (bgImage && bgImage.complete) {
+  if (bgImage && bgImage.complete && bgImage.naturalWidth) {
     // Copre tutto mantenendo aspect ratio (cover)
     const imgRatio = bgImage.width / bgImage.height;
     const canvasRatio = w / h;
@@ -182,7 +233,7 @@ function draw() {
       drawW = w;
       drawH = w / imgRatio;
       ox = 0;
-      oy = (h - drawH) / 2;
+      oy = (h - drawH) * 0.3; // tiene il volto in vista
     } else {
       drawH = h;
       drawW = h * imgRatio;
@@ -201,10 +252,7 @@ function draw() {
   if (!grains.length) return;
 
   // Filo ovale
-  const centerX = w / 2;
-  const centerY = h * 0.42;
-  const radiusX = w * 0.38;
-  const radiusY = radiusX * 1.25;
+  const { centerX, centerY, radiusX, radiusY } = getGeometry();
 
   ctx.beginPath();
   ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
@@ -243,7 +291,7 @@ function draw() {
   }
 
   // Contatore
-  document.getElementById("grain-num").textContent = Math.min(state.counter + 1, TOTAL_GRAINS);
+  document.getElementById("grain-num").textContent = Math.max(1, Math.min(state.counter, TOTAL_GRAINS));
 }
 
 /* ---------- Logica avanzamento ---------- */
@@ -303,6 +351,8 @@ function showPrayer(text) {
   } else {
     el.style.color = "#ffffff";
   }
+  el.scrollTop = 0;
+  fitPrayer();
 }
 
 function speak(text) {
@@ -373,6 +423,8 @@ function setupEventListeners() {
 
   function startChaplet() {
     document.getElementById("start-overlay").classList.add("hidden");
+    document.getElementById("screen-coroncina").classList.toggle("show-prayers", !state.knowHow);
+    resizeCanvas();
     state.started = true;
     state.counter = 0;
     advance(); // parte dal segno di croce
@@ -449,7 +501,7 @@ function handleMenu(action) {
       if (state.vibration && navigator.vibrate) {
         navigator.vibrate([50, 30, 50]);
       }
-      alert(state.vibration ? "Vibrazione attivata" : "Vibrazione disattivata");
+      showToast(state.vibration ? "Vibrazione attivata" : "Vibrazione disattivata");
       break;
   }
 }
